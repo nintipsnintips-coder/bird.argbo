@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>BIRD.IO — vuela, crece, sobrevive</title>
+<meta name="description" content="BIRD.IO: juego multijugador online de bandadas de pájaros. Recolectá, crecé y competí.">
+<meta name="theme-color" content="#e9ece6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e9ece6'/%3E%3Cpath d='M32 14l5 14 22 6-22 2-3 14-2-8-2 8-3-14-22-2 22-6z' fill='%230b0b0c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="game" class="hidden"></canvas>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <div class="panel" id="lb-panel">
+    <div class="panel-title"><svg viewBox="0 0 24 24" class="ico"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z" fill="currentColor"/></svg>TOP JUGADORES</div>
+    <ol id="lb-list"></ol>
+  </div>
+  <div id="pills">
+    <div class="pill"><svg viewBox="0 0 24 24" class="ico"><path d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zm7 0a3 3 0 100-6 3 3 0 000 6zM9 13c-3 0-6 1.5-6 4v2h12v-2c0-2.5-3-4-6-4zm7 .5c2.8.2 5 1.6 5 3.5v2h-4v-2c0-1.4-.4-2.6-1-3.5z" fill="currentColor"/></svg><span id="pill-players">Jugadores: 1</span></div>
+    <div class="pill"><svg viewBox="0 0 24 24" class="ico"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="currentColor"/></svg><span id="pill-record">Tu récord: 0</span></div>
+  </div>
+  <div id="minimap-wrap"><canvas id="minimap" width="160" height="160"></canvas></div>
+  <div id="toasts"></div>
+  <div class="panel" id="boost-panel">
+    <div class="panel-title"><svg viewBox="0 0 24 24" class="ico"><path d="M13 2L5 14h5l-1 8 9-13h-5z" fill="currentColor"/></svg>ACELERAR</div>
+    <div class="bar"><i id="boost-bar"></i></div>
+  </div>
+  <div class="panel" id="stats-panel">
+    <div class="row"><svg viewBox="0 0 24 24" class="ico"><path d="M3 12c4-6 8-6 10-2 3-1 5 0 8 2-3 2-5 3-8 2-2 4-6 4-10-2z" fill="currentColor"/></svg><span id="st-size">Tamaño: 1</span></div>
+    <div class="row"><svg viewBox="0 0 24 24" class="ico"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="currentColor"/></svg><span id="st-score">Puntos: 0</span></div>
+    <div class="row small"><span id="st-rank">Puesto 1/1</span></div>
+  </div>
+  <button id="boost-btn" aria-label="Acelerar"><svg viewBox="0 0 24 24"><path d="M13 2L5 14h5l-1 8 9-13h-5z" fill="currentColor"/></svg></button>
+  <div id="conn" class="hidden">Reconectando…</div>
+</div>
+
+<!-- ============ MENU ============ -->
+<main id="menu">
+  <div class="topbar">
+    <div class="coins" id="coins" title="Monedas"><i class="coin"></i><b id="coins-n">0</b></div>
+    <button class="icon-btn" id="btn-rank" aria-label="Clasificación"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 01-10 0zM5 5H3v2a3 3 0 003 3M19 5h2v2a3 3 0 01-3 3M12 13v4m-4 3h8m-6-3h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="icon-btn" id="btn-settings" aria-label="Configuración"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z M19.4 13a7.6 7.6 0 000-2l2-1.5-2-3.4-2.3.9a7.6 7.6 0 00-1.7-1L15 3.4h-4l-.4 2.6a7.6 7.6 0 00-1.7 1l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 000 2l-2 1.5 2 3.4 2.3-.9a7.6 7.6 0 001.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 001.7-1l2.3.9 2-3.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+  </div>
+
+  <section class="center">
+    <h1 class="logo" aria-label="BIRD.IO"><span class="b">BIRD</span><canvas id="logo-bird" width="120" height="120"></canvas><span class="io">IO</span></h1>
+    <p class="tag">vuela · crece · sobrevive</p>
+
+    <input id="name-input" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="TU NOMBRE" aria-label="Nombre de usuario">
+
+    <canvas id="preview" width="440" height="150"></canvas>
+    <div id="skins" role="listbox" aria-label="Skins"></div>
+    <div id="skin-info"><span id="skin-name"></span><button id="skin-buy" class="hidden"></button></div>
+
+    <button id="play-btn">JUGAR</button>
+    <p class="hint"><span class="desk">Mouse para dirigir · clic o espacio para acelerar</span><span class="mob">Tocá para dirigir · botón ⚡ para acelerar</span></p>
+  </section>
+
+  <div class="bottombar">
+    <div class="online"><i class="dot"></i><span id="online">— en línea</span></div>
+    <div class="record">TU RÉCORD <b id="menu-record">0</b></div>
+    <label class="server">Sala
+      <select id="server-select"><option value="0">Automática</option></select>
+    </label>
+  </div>
+</main>
+
+<!-- ============ MUERTE ============ -->
+<div id="dead" class="overlay hidden">
+  <div class="dead-card">
+    <p class="kicker" id="dead-kicker">TU BANDADA SE DISPERSÓ</p>
+    <div class="big" id="dead-score">0</div>
+    <p class="newbest hidden" id="dead-best">★ NUEVO RÉCORD</p>
+    <div class="grid">
+      <div><b id="d-birds">1</b><span>tamaño máx.</span></div>
+      <div><b id="d-kills">0</b><span>eliminaciones</span></div>
+      <div><b id="d-time">0:00</b><span>tiempo</span></div>
+      <div><b id="d-rank">#1</b><span>puesto</span></div>
+    </div>
+    <div class="coins-gain"><i class="coin"></i> <b id="d-coins">+0</b> monedas</div>
+    <button id="again-btn">VOLVER A VOLAR</button>
+    <button id="menu-btn" class="ghost">menú</button>
+  </div>
+</div>
+
+<!-- ============ MODALES ============ -->
+<div id="modal-rank" class="modal hidden" role="dialog" aria-label="Clasificación">
+  <div class="sheet">
+    <button class="close" data-close>×</button>
+    <h2>Clasificación mundial</h2>
+    <div class="tabs" id="rank-period"><button data-v="day" class="on">Hoy</button><button data-v="week">Semana</button><button data-v="all">Histórico</button></div>
+    <div class="tabs small" id="rank-metric"><button data-v="score" class="on">Puntos</button><button data-v="birds">Pájaros</button></div>
+    <ol id="rank-list"></ol>
+    <p id="rank-you" class="you"></p>
+  </div>
+</div>
+
+<div id="modal-settings" class="modal hidden" role="dialog" aria-label="Configuración">
+  <div class="sheet">
+    <button class="close" data-close>×</button>
+    <h2>Configuración</h2>
+    <label class="slider">Volumen general<input type="range" id="vol-master" min="0" max="1" step="0.01"></label>
+    <label class="slider">Música<input type="range" id="vol-music" min="0" max="1" step="0.01"></label>
+    <label class="slider">Efectos<input type="range" id="vol-sfx" min="0" max="1" step="0.01"></label>
+    <label class="check"><input type="checkbox" id="set-minimap"> Minimapa</label>
+    <label class="check"><input type="checkbox" id="set-names"> Nombres sobre las bandadas</label>
+    <label class="check"><input type="checkbox" id="set-shadows"> Sombras de vuelo</label>
+    <label class="select">Calidad gráfica
+      <select id="set-quality"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja (más rápido)</option></select>
+    </label>
+  </div>
+</div>
+
+<div id="kicked" class="overlay hidden"><div class="dead-card"><p class="kicker">SESIÓN ABIERTA EN OTRA PESTAÑA</p><button id="kicked-btn">VOLVER</button></div></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="js/world.js"></script>
+<script src="js/skins.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/menu-bg.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
